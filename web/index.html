@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tx-explain — Plain-Language EVM Transaction Explainer</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131822;
+      --surface-2: #1a2130;
+      --border: #252f42;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --red: #f85149;
+      --yellow: #d29922;
+      --purple: #bc8cff;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 40px 20px 80px;
+    }
+    header {
+      margin-bottom: 28px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      color: var(--muted);
+      margin: 0;
+      font-size: 15px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+    .form-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input, select, button {
+      font-family: inherit;
+      font-size: 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 10px 12px;
+    }
+    input[type="text"] {
+      flex: 1 1 360px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #0b0e14;
+      border: none;
+      font-weight: 600;
+      padding: 10px 20px;
+      cursor: pointer;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button.primary:disabled { opacity: 0.55; cursor: wait; }
+    .examples {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pill {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      vertical-align: middle;
+      margin-right: 10px;
+    }
+    .badge.success { background: rgba(63,185,80,0.16); color: var(--green); }
+    .badge.reverted { background: rgba(248,81,73,0.16); color: var(--red); }
+    .summary-title {
+      font-size: 19px;
+      font-weight: 600;
+      margin: 0 0 14px;
+    }
+    .warning {
+      background: rgba(210,153,34,0.12);
+      border: 1px solid rgba(210,153,34,0.4);
+      color: var(--yellow);
+      padding: 10px 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 13px;
+    }
+    .error-box {
+      background: rgba(248,81,73,0.12);
+      border: 1px solid rgba(248,81,73,0.4);
+      color: var(--red);
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 6px 12px;
+      font-size: 13px;
+    }
+    .meta-label { color: var(--muted); }
+    .mono { font-family: var(--mono); word-break: break-all; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin: 0 0 10px;
+    }
+    ul.clean {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    ul.clean li {
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(37,47,66,0.5);
+      font-size: 14px;
+    }
+    ul.clean li:last-child { border-bottom: none; }
+    .delta-in { color: var(--green); font-family: var(--mono); font-weight: 600; }
+    .delta-out { color: var(--red); font-family: var(--mono); font-weight: 600; }
+    .sig { color: var(--purple); font-family: var(--mono); font-size: 13px; margin-bottom: 8px; }
+    .param-row {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 3px 0;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .param-name { color: var(--muted); }
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 13px;
+      user-select: none;
+    }
+    .hidden { display: none; }
+    .rpc-toggle {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .rpc-row {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+    }
+    footer {
+      margin-top: 36px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>tx-explain</h1>
+      <p class="subtitle">Paste any EVM transaction hash or explorer link to see what it did in plain English.</p>
+    </header>
+
+    <div class="card">
+      <form id="txForm">
+        <div class="form-row">
+          <input id="txInput" type="text" placeholder="0x... or https://etherscan.io/tx/0x..." required />
+          <select id="chainSelect">
+            <option value="ethereum">Ethereum</option>
+            <option value="base">Base</option>
+            <option value="arbitrum">Arbitrum</option>
+            <option value="optimism">Optimism</option>
+            <option value="polygon">Polygon</option>
+            <option value="bsc">BNB Chain</option>
+            <option value="avalanche">Avalanche</option>
+            <option value="sepolia">Sepolia</option>
+          </select>
+          <button id="submitBtn" type="submit" class="primary">Explain</button>
+        </div>
+        <div class="rpc-row">
+          <input id="rpcInput" type="text" placeholder="Optional custom RPC URL (overrides chain default)" />
+        </div>
+      </form>
+      <div class="examples">
+        <span>Try real mainnet txs:</span>
+        <button class="pill" data-tx="0x194d77a4b4f45bd88bf8ef19c05047cba82ce9ae97eb0cc415d431eced3a084e" data-chain="ethereum">Uniswap v4 Swap</button>
+        <button class="pill" data-tx="0x3038a6d91cc609d7ec6965acf80022d5e5497bc36e1256fa2b707faeb46806ed" data-chain="ethereum">USDC Transfer</button>
+        <button class="pill" data-tx="0x76f9e84902dcebbbe21084d7df0f8332698779028b95b525f33c42a4fa855b63" data-chain="ethereum">Unlimited Approval</button>
+        <button class="pill" data-tx="0xd9e4a1cf363cec5f074723dcb0b6bf1258da589269a93776445a04a134bada60" data-chain="ethereum">ETH Transfer</button>
+      </div>
+    </div>
+
+    <div id="errorBox" class="error-box hidden"></div>
+    <div id="resultRoot" class="hidden"></div>
+
+    <footer>
+      Open-source CLI &amp; web UI · <a href="https://github.com/piolpro/tx-explain" target="_blank" rel="noreferrer">github.com/piolpro/tx-explain</a>
+    </footer>
+  </div>
+
+  <script>
+    const form = document.getElementById("txForm");
+    const txInput = document.getElementById("txInput");
+    const chainSelect = document.getElementById("chainSelect");
+    const rpcInput = document.getElementById("rpcInput");
+    const submitBtn = document.getElementById("submitBtn");
+    const errorBox = document.getElementById("errorBox");
+    const resultRoot = document.getElementById("resultRoot");
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderExplanation(exp) {
+      const badgeClass = exp.status === "success" ? "success" : "reverted";
+      const warningsHtml = (exp.warnings || [])
+        .map((w) => `<div class="warning">! ${esc(w)}</div>`)
+        .join("");
+
+      const actionsHtml = (exp.actions || [])
+        .map((a) => `<li>${esc(a.text)}</li>`)
+        .join("");
+
+      const deltasHtml = (exp.balanceChanges || [])
+        .map((d) => {
+          const cls = d.direction === "in" ? "delta-in" : "delta-out";
+          const sign = d.direction === "in" ? "+" : "-";
+          return `<li><span class="${cls}">${sign}${esc(d.delta)} ${esc(d.symbol)}</span></li>`;
+        })
+        .join("");
+
+      const callHtml = exp.decodedCall
+        ? `<div class="card">
+            <h2>Contract Call [${esc(exp.decodedCall.source)}]</h2>
+            <div class="sig">${exp.decodedCall.contractName ? esc(exp.decodedCall.contractName) + "." : ""}${esc(exp.decodedCall.signature)}</div>
+            ${(exp.decodedCall.args || [])
+              .map(
+                (arg) =>
+                  `<div class="param-row"><span class="param-name">${esc(arg.name)} (${esc(arg.type)}):</span> ${esc(arg.value)}</div>`
+              )
+              .join("")}
+          </div>`
+        : "";
+
+      const logsHtml =
+        exp.events && exp.events.length > 0
+          ? `<div class="card">
+              <details>
+                <summary>Decoded Event Logs (${exp.events.length})</summary>
+                <ul class="clean" style="margin-top:10px">
+                  ${exp.events
+                    .map(
+                      (ev) =>
+                        `<li>
+                          <span class="mono" style="color:var(--purple)">#${ev.logIndex} ${esc(ev.name)}</span>
+                          <span style="color:var(--muted);font-size:12px"> on ${esc(ev.addressLabel || ev.address)} [${esc(ev.source)}]</span>
+                          ${(ev.args || [])
+                            .map(
+                              (a) =>
+                                `<div class="param-row" style="padding-left:14px"><span class="param-name">${esc(a.name)}:</span> ${esc(a.value)}</div>`
+                            )
+                            .join("")}
+                        </li>`
+                    )
+                    .join("")}
+                </ul>
+              </details>
+            </div>`
+          : "";
+
+      resultRoot.innerHTML = `
+        <div class="card">
+          <div class="summary-title">
+            <span class="badge ${badgeClass}">${esc(exp.status)}</span>${esc(exp.summary)}
+          </div>
+          ${warningsHtml}
+          <div class="meta-grid">
+            <div class="meta-label">Tx Hash</div>
+            <div class="mono"><a href="${esc(exp.chain.explorerUrl)}/tx/${esc(exp.hash)}" target="_blank" rel="noreferrer">${esc(exp.hash)}</a></div>
+            <div class="meta-label">Chain</div>
+            <div>${esc(exp.chain.name)} (ID ${exp.chain.id}) · Block #${exp.blockNumber}${exp.timestampIso ? " · " + esc(exp.timestampIso) : ""}</div>
+            <div class="meta-label">From</div>
+            <div class="mono">${exp.fromLabel ? esc(exp.fromLabel) + " · " : ""}${esc(exp.from)}</div>
+            <div class="meta-label">${exp.to ? "To" : "Created"}</div>
+            <div class="mono">${exp.toLabel ? esc(exp.toLabel) + " · " : ""}${esc(exp.to || exp.contractCreated || "")}</div>
+            ${exp.value !== "0" ? `<div class="meta-label">Value</div><div>${esc(exp.value)} ${esc(exp.nativeSymbol)}</div>` : ""}
+            <div class="meta-label">Gas Fee</div>
+            <div>${esc(exp.gas.feeNative)} ${esc(exp.gas.nativeSymbol)} (${Number(exp.gas.used).toLocaleString()} gas @ ${esc(exp.gas.effectivePriceGwei)} gwei)</div>
+          </div>
+        </div>
+        ${actionsHtml ? `<div class="card"><h2>What Happened</h2><ul class="clean">${actionsHtml}</ul></div>` : ""}
+        ${deltasHtml ? `<div class="card"><h2>Net Balance Changes</h2><ul class="clean">${deltasHtml}</ul></div>` : ""}
+        ${callHtml}
+        ${logsHtml}
+      `;
+      resultRoot.classList.remove("hidden");
+    }
+
+    async function runExplain(tx, chain, rpc) {
+      errorBox.classList.add("hidden");
+      resultRoot.classList.add("hidden");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Explaining...";
+      try {
+        const params = new URLSearchParams({ tx });
+        if (chain) params.set("chain", chain);
+        if (rpc) params.set("rpc", rpc);
+        const res = await fetch(`/api/explain?${params.toString()}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to explain transaction");
+        renderExplanation(data);
+      } catch (err) {
+        errorBox.textContent = err.message || String(err);
+        errorBox.classList.remove("hidden");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Explain";
+      }
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      runExplain(txInput.value.trim(), chainSelect.value, rpcInput.value.trim());
+    });
+
+    document.querySelectorAll(".pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        txInput.value = btn.dataset.tx;
+        chainSelect.value = btn.dataset.chain;
+        runExplain(btn.dataset.tx, btn.dataset.chain, rpcInput.value.trim());
+      });
+    });
+  </script>
+</body>
+</html>
