@@ -1,0 +1,53 @@
+{
+  "name": "tx-explain",
+  "version": "0.1.0",
+  "description": "Plain-language EVM transaction explainer CLI and web UI",
+  "type": "module",
+  "license": "MIT",
+  "author": "Piol <piolpro2000@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/piolpro/tx-explain.git"
+  },
+  "homepage": "https://github.com/piolpro/tx-explain",
+  "bin": {
+    "tx-explain": "./dist/cli/index.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "web",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsc && chmod +x dist/cli/index.js",
+    "prepare": "npm run build",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && tsc -p tsconfig.test.json && node --test dist-test/test/*.test.js",
+    "start": "node dist/cli/index.js"
+  },
+  "keywords": [
+    "ethereum",
+    "evm",
+    "transaction",
+    "decoder",
+    "cli",
+    "web3",
+    "crypto",
+    "abi",
+    "4byte",
+    "sourcify"
+  ],
+  "dependencies": {
+    "viem": "^2.31.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3"
+  }
+}
