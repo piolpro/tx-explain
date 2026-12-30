@@ -34,7 +34,7 @@ export function formatTokenAmount(raw: bigint, decimals: number): string {
     if (firstNonZero === -1) {
       trimmed = "";
     } else if (firstNonZero >= 6) {
-      trimmed = fracPart.slice(0, Math.min(firstNonZero + 3, 10)).replace(/0+$/, "");
+      trimmed = fracPart.slice(0, firstNonZero + 3).replace(/0+$/, "");
     } else {
       trimmed = fracPart.slice(0, Math.min(firstNonZero + 4, 6)).replace(/0+$/, "");
     }
@@ -47,6 +47,7 @@ export function formatTokenAmount(raw: bigint, decimals: number): string {
 export function formatGwei(wei: bigint): string {
   const gwei = Number(formatUnits(wei, 9));
   if (gwei === 0) return "0";
+  if (gwei < 0.0001) return formatUnits(wei, 9);
   if (gwei < 0.01) return gwei.toFixed(4);
   if (gwei < 1) return gwei.toFixed(3);
   return gwei.toFixed(2);

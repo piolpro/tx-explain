@@ -523,3 +523,10 @@ describe("web server", () => {
     }
   });
 });
+
+it("keeps the first significant digits of dust transfers and gas prices", () => {
+  assert.equal(formatTokenAmount(1n, 18), "0.000000000000000001");
+  assert.equal(formatTokenAmount(-1n, 18), "-0.000000000000000001");
+  assert.equal(formatGwei(1n), "0.000000001");
+  assert.equal(formatTokenAmount(0n, 18), "0");
+});
